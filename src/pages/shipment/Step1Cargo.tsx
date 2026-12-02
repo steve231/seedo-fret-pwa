@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Package2, Truck, ArrowRight } from "lucide-react";
 import { StepHeader } from "../../components/StepHeader";
@@ -7,6 +8,10 @@ import { CATEGORIES, dimensionVehicle, vehicleCount } from "../../lib/pricing";
 export default function Step1Cargo() {
   const navigate = useNavigate();
   const { draft, update } = useShipment();
+  // Texte brut de l'input, distinct de draft.weight : permet de passer par
+  // un champ vide ou un "12." intermédiaire pendant la saisie sans que
+  // chaque frappe ne retombe sur une valeur par défaut forcée.
+  const [weightText, setWeightText] = useState(String(draft.weight));
 
   const { type, capacity } = dimensionVehicle(draft.weight);
   const count = vehicleCount(draft.weight, capacity);
@@ -27,8 +32,19 @@ export default function Step1Cargo() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Poids (Tonnes)</label>
-            <input type="number" value={draft.weight} min={0.5} max={40} step={0.5}
-              onChange={e => update({ weight: Number(e.target.value) || 0.5 })}
+            <input type="number" value={weightText} min={0.5} max={40} step={0.5}
+              onChange={e => {
+                const text = e.target.value;
+                setWeightText(text);
+                const parsed = Number(text);
+                if (text !== "" && !Number.isNaN(parsed) && parsed > 0) update({ weight: parsed });
+              }}
+              onBlur={() => {
+                const parsed = Number(weightText);
+                const clamped = weightText === "" || Number.isNaN(parsed) || parsed <= 0 ? 0.5 : Math.min(40, parsed);
+                setWeightText(String(clamped));
+                update({ weight: clamped });
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-[#FF7A00] outline-none" />
           </div>
 

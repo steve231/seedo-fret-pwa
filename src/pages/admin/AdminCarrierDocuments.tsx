@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Truck, Check, X, Clock3, Loader2, Eye, FileCheck2, FileX2 } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
+import { SuspendControl } from "../../components/admin/SuspendControl";
 
 interface Carrier {
   id: string;
@@ -8,6 +9,8 @@ interface Carrier {
   phone: string;
   city: string | null;
   documents_status: "pending" | "validated" | "rejected";
+  status: "active" | "suspended";
+  suspension_reason: string | null;
   license_doc_uploaded: boolean;
 }
 
@@ -19,10 +22,12 @@ function DocBadge({ label, ok }: { label: string; ok: boolean }) {
   );
 }
 
-function CarrierCard({ carrier, onValidate, onReject, error }: {
+function CarrierCard({ carrier, onValidate, onReject, onSuspend, onReactivate, error }: {
   carrier: Carrier;
   onValidate?: () => void;
   onReject?: () => void;
+  onSuspend: (reason: string) => Promise<void>;
+  onReactivate: () => Promise<void>;
   error?: string | null;
 }) {
   const [viewing, setViewing] = useState(false);
@@ -43,7 +48,12 @@ function CarrierCard({ carrier, onValidate, onReject, error }: {
         <Truck className="h-5 w-5 text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-slate-900 truncate">{carrier.full_name}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-bold text-slate-900 truncate">{carrier.full_name}</p>
+          {carrier.status === "suspended" && (
+            <span className="text-[9px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full shrink-0">Suspendu</span>
+          )}
+        </div>
         <p className="text-[11px] text-slate-500 mt-1">{carrier.phone} • {carrier.city ?? "—"}</p>
 
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -56,9 +66,16 @@ function CarrierCard({ carrier, onValidate, onReject, error }: {
           )}
         </div>
 
+        {carrier.status === "suspended" && (
+          <div className="mt-2 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5">
+            <p className="text-[9px] font-bold text-red-600 uppercase tracking-wider">Motif de suspension</p>
+            <p className="text-[11px] text-red-700">{carrier.suspension_reason || "Aucun motif précisé."}</p>
+          </div>
+        )}
+
         {error && <p className="text-[10px] text-red-600 mt-2">{error}</p>}
 
-        <div className="flex items-center gap-2 mt-3">
+        <div className="flex items-center gap-2 mt-3 flex-wrap">
           {onValidate && (
             <button onClick={onValidate}
               className="flex items-center gap-1.5 bg-[#FF7A00] hover:bg-[#ff8c1a] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
@@ -71,6 +88,7 @@ function CarrierCard({ carrier, onValidate, onReject, error }: {
               <X className="h-3.5 w-3.5" /> Rejeter
             </button>
           )}
+          <SuspendControl suspended={carrier.status === "suspended"} onSuspend={onSuspend} onReactivate={onReactivate} />
         </div>
       </div>
     </div>
@@ -118,6 +136,16 @@ export default function AdminCarrierDocuments() {
     }
   };
 
+  const setAccountStatus = async (id: string, status: "active" | "suspended", reason?: string) => {
+    setActionErrors(prev => ({ ...prev, [id]: "" }));
+    try {
+      await api.patch(`/admin/carriers/${id}/status`, { status, reason });
+      await load();
+    } catch (err) {
+      setActionErrors(prev => ({ ...prev, [id]: err instanceof ApiError ? err.message : "Action impossible." }));
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-400">
@@ -150,7 +178,9 @@ export default function AdminCarrierDocuments() {
             {pending.map(c => (
               <CarrierCard key={c.id} carrier={c} error={actionErrors[c.id]}
                 onValidate={() => setStatus(c.id, "validated")}
-                onReject={() => setStatus(c.id, "rejected")} />
+                onReject={() => setStatus(c.id, "rejected")}
+                onSuspend={reason => setAccountStatus(c.id, "suspended", reason)}
+                onReactivate={() => setAccountStatus(c.id, "active")} />
             ))}
           </div>
         )}
@@ -163,7 +193,9 @@ export default function AdminCarrierDocuments() {
         ) : (
           <div className="space-y-3">
             {validated.map(c => (
-              <CarrierCard key={c.id} carrier={c} error={actionErrors[c.id]} onReject={() => setStatus(c.id, "rejected")} />
+              <CarrierCard key={c.id} carrier={c} error={actionErrors[c.id]} onReject={() => setStatus(c.id, "rejected")}
+                onSuspend={reason => setAccountStatus(c.id, "suspended", reason)}
+                onReactivate={() => setAccountStatus(c.id, "active")} />
             ))}
           </div>
         )}
@@ -174,7 +206,9 @@ export default function AdminCarrierDocuments() {
           <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2.5">Rejetés ({rejected.length})</h3>
           <div className="space-y-3">
             {rejected.map(c => (
-              <CarrierCard key={c.id} carrier={c} error={actionErrors[c.id]} onValidate={() => setStatus(c.id, "validated")} />
+              <CarrierCard key={c.id} carrier={c} error={actionErrors[c.id]} onValidate={() => setStatus(c.id, "validated")}
+                onSuspend={reason => setAccountStatus(c.id, "suspended", reason)}
+                onReactivate={() => setAccountStatus(c.id, "active")} />
             ))}
           </div>
         </div>

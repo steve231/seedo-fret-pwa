@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X, Globe2, Route } from "lucide-react";
 import { getCountries, getHubs, type Country, type Hub } from "../lib/zones";
+import { countryFlagEmoji } from "../lib/phone";
 
 export interface ZoneEntry {
   zone_type: "country" | "corridor";
@@ -33,6 +34,7 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
   }, []);
 
   const countryLabel = (code?: string | null) => countries.find(c => c.code === code)?.name ?? code ?? "?";
+  const countryLabelWithFlag = (code: string, name: string) => `${countryFlagEmoji(code)} ${name}`;
   const hubLabel = (id?: string | null) => hubs.find(h => h.id === id)?.name ?? "?";
 
   const toggleCountry = (code: string) => {
@@ -71,7 +73,7 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
               <label key={c.code} className="flex items-center gap-2 text-xs font-medium text-slate-700 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
                 <input type="checkbox" checked={checked} onChange={() => toggleCountry(c.code)}
                   className="w-3.5 h-3.5 accent-[#FF7A00] rounded cursor-pointer shrink-0" />
-                {c.name}
+                {countryLabelWithFlag(c.code, c.name)}
               </label>
             );
           })}
@@ -83,13 +85,13 @@ export function ZonePicker({ value, onChange }: ZonePickerProps) {
             <select value={originHub} onChange={e => setOriginHub(e.target.value)}
               className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none">
               <option value="">Ville de départ</option>
-              {hubs.map(h => <option key={h.id} value={h.id}>{h.name} ({countryLabel(h.country_code)})</option>)}
+              {hubs.map(h => <option key={h.id} value={h.id}>{countryFlagEmoji(h.country_code)} {h.name} ({countryLabel(h.country_code)})</option>)}
             </select>
             <span className="text-slate-400 text-xs shrink-0">↔</span>
             <select value={destHub} onChange={e => setDestHub(e.target.value)}
               className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none">
               <option value="">Ville d'arrivée</option>
-              {hubs.map(h => <option key={h.id} value={h.id}>{h.name} ({countryLabel(h.country_code)})</option>)}
+              {hubs.map(h => <option key={h.id} value={h.id}>{countryFlagEmoji(h.country_code)} {h.name} ({countryLabel(h.country_code)})</option>)}
             </select>
           </div>
           <button type="button" onClick={addCorridor} disabled={!originHub || !destHub || originHub === destHub}

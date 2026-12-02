@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { UserPlus, AlertCircle, Loader2, MapPinned, Upload, CheckCircle2 } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { ZonePicker, type ZoneEntry } from "../../components/ZonePicker";
+import { PhoneInput } from "../../components/PhoneInput";
 
 function DocumentPicker({ label, file, onPick }: { label: string; file: File | null; onPick: (file: File) => void }) {
   return (
@@ -157,9 +158,7 @@ export default function FleetCarrierNew() {
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Téléphone</label>
-            <input type="tel" required value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-              placeholder="+229 XX XX XX XX XX"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none" />
+            <PhoneInput value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Ville</label>

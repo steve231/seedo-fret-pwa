@@ -11,6 +11,7 @@ import { api, ApiError } from "../lib/api";
 export type UserRole = "shipper" | "fleet_manager" | "admin";
 export type AccountType = "individual" | "business";
 export type FleetManagerStatus = "pending" | "active" | "suspended";
+export type ShipperVerificationStatus = "not_applicable" | "pending" | "verified" | "suspended";
 
 export interface AuthUser {
   id: string;
@@ -23,11 +24,14 @@ export interface AuthUser {
   // valider le partenariat avant qu'il puisse enregistrer des
   // transporteurs. Non pertinent (undefined) pour les autres rôles.
   fleetManagerStatus?: FleetManagerStatus;
+  fleetManagerSuspensionReason?: string;
   // Dossier d'inscription (gestionnaire de flotte) — pièce d'identité
   // toujours requise, RCCM seulement si accountType === "business".
   idDocumentUploaded?: boolean;
   rccmDocumentUploaded?: boolean;
   contractAccepted?: boolean;
+  shipperVerificationStatus?: ShipperVerificationStatus;
+  shipperSuspensionReason?: string;
 }
 
 interface SignupInput {
@@ -67,9 +71,12 @@ interface MeResponse {
   city: string | null;
   account_type: AccountType | null;
   fleet_manager_status: FleetManagerStatus | null;
+  fleet_manager_suspension_reason: string | null;
   id_document_uploaded: boolean | null;
   rccm_document_uploaded: boolean | null;
   contract_accepted: boolean | null;
+  shipper_verification_status: ShipperVerificationStatus | null;
+  shipper_suspension_reason: string | null;
 }
 
 interface UserCreateResponse {
@@ -92,9 +99,12 @@ function fromMe(me: MeResponse): AuthUser {
     role: me.role,
     accountType: me.account_type ?? undefined,
     fleetManagerStatus: me.fleet_manager_status ?? undefined,
+    fleetManagerSuspensionReason: me.fleet_manager_suspension_reason ?? undefined,
     idDocumentUploaded: me.id_document_uploaded ?? undefined,
     rccmDocumentUploaded: me.rccm_document_uploaded ?? undefined,
     contractAccepted: me.contract_accepted ?? undefined,
+    shipperVerificationStatus: me.shipper_verification_status ?? undefined,
+    shipperSuspensionReason: me.shipper_suspension_reason ?? undefined,
   };
 }
 

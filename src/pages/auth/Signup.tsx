@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { Package, Users, ArrowRight, UserPlus, AlertCircle, Loader2 } from "lucide-react";
 import { AuthLayout } from "../../components/AuthLayout";
+import { PhoneInput } from "../../components/PhoneInput";
 import { useAuth, roleHome, type AccountType, type UserRole } from "../../state/AuthContext";
 
 const ROLE_OPTIONS: { id: UserRole; icon: React.ReactNode; label: string; desc: string }[] = [
@@ -108,9 +109,7 @@ export default function Signup() {
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">Téléphone</label>
-          <input type="tel" required value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-            placeholder="+229 XX XX XX XX XX"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none" />
+          <PhoneInput value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} />
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">Email</label>

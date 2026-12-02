@@ -6,6 +6,7 @@ import { ShipmentProvider } from "./state/ShipmentContext";
 import { AppShell } from "./components/AppShell";
 import { RequireRole } from "./components/RequireRole";
 import { RequireActiveFleetManager } from "./components/RequireActiveFleetManager";
+import { RequireActiveShipper } from "./components/RequireActiveShipper";
 import { RedirectIfAuthed } from "./components/RedirectIfAuthed";
 import { SplashScreen } from "./components/SplashScreen";
 import { SHIPPER_TABS, FLEET_TABS, ADMIN_TABS } from "./components/navTabs";
@@ -38,6 +39,7 @@ import AdminFleetManagers from "./pages/admin/AdminFleetManagers";
 import AdminVehicles from "./pages/admin/AdminVehicles";
 import AdminCarrierDocuments from "./pages/admin/AdminCarrierDocuments";
 import AdminSecurityTiers from "./pages/admin/AdminSecurityTiers";
+import AdminShippers from "./pages/admin/AdminShippers";
 
 import Notifications from "./pages/shared/Notifications";
 import Support from "./pages/shared/Support";
@@ -57,7 +59,7 @@ export default function AppRoot() {
             <Route path="/inscription" element={<RedirectIfAuthed><Signup /></RedirectIfAuthed>} />
 
             {/* Espace Expéditeur */}
-            <Route element={<RequireRole role="shipper"><AppShell tabs={SHIPPER_TABS} roleLabel="Espace Expéditeur" notificationsPath="/notifications" /></RequireRole>}>
+            <Route element={<RequireActiveShipper><AppShell tabs={SHIPPER_TABS} roleLabel="Espace Expéditeur" notificationsPath="/notifications" /></RequireActiveShipper>}>
               <Route path="/" element={<ShipperHome />} />
               <Route path="/nouvelle-demande" element={<Step1Cargo />} />
               <Route path="/nouvelle-demande/trajet" element={<Step2Route />} />
@@ -96,6 +98,7 @@ export default function AppRoot() {
               <Route path="/admin/vehicules" element={<AdminVehicles />} />
               <Route path="/admin/documents" element={<AdminCarrierDocuments />} />
               <Route path="/admin/options-securite" element={<AdminSecurityTiers />} />
+              <Route path="/admin/expediteurs" element={<AdminShippers />} />
               <Route path="/admin/notifications" element={<Notifications />} />
             </Route>
           </Routes>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, MapPin, Repeat2, Check, Truck, Loader2, AlertCircle } from "lucide-react";
+import { CalendarClock, Repeat2, Check, Truck, Loader2, AlertCircle } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
+import { PlaceAutocomplete } from "../../components/PlaceAutocomplete";
 
 interface Carrier {
   id: string;
@@ -25,7 +26,9 @@ export default function FleetAvailability() {
 
   const [slot, setSlot] = useState<"now" | "today" | "scheduled">("now");
   const [scheduledAt, setScheduledAt] = useState("");
-  const [position, setPosition] = useState("Port Autonome de Cotonou");
+  const [position, setPosition] = useState("");
+  const [positionLat, setPositionLat] = useState<number | null>(null);
+  const [positionLng, setPositionLng] = useState<number | null>(null);
   const [backhaul, setBackhaul] = useState(false);
   const [backhaulDest, setBackhaulDest] = useState("");
   const [saved, setSaved] = useState(false);
@@ -55,7 +58,7 @@ export default function FleetAvailability() {
   }, [carrierId]);
 
   const save = async () => {
-    if (!vehicleId) return;
+    if (!vehicleId || !position) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -64,6 +67,8 @@ export default function FleetAvailability() {
         slot_type: slot,
         scheduled_at: slot === "scheduled" && scheduledAt ? new Date(scheduledAt).toISOString() : null,
         position_label: position,
+        position_lat: positionLat,
+        position_lng: positionLng,
         backhaul_enabled: backhaul,
         backhaul_destination: backhaul ? backhaulDest || null : null,
       });
@@ -139,11 +144,12 @@ export default function FleetAvailability() {
 
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">Position actuelle du véhicule</label>
-          <div className="relative">
-            <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-emerald-500" />
-            <input type="text" value={position} onChange={e => setPosition(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-xs font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none" />
-          </div>
+          <PlaceAutocomplete
+            value={position}
+            placeholder="Rechercher la position actuelle"
+            dotClassName="bg-emerald-500"
+            onSelect={place => { setPosition(place.label); setPositionLat(place.lat); setPositionLng(place.lng); }}
+          />
         </div>
 
         <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl space-y-2">
@@ -172,7 +178,7 @@ export default function FleetAvailability() {
         </div>
       )}
 
-      <button disabled={!vehicleId || submitting} onClick={save}
+      <button disabled={!vehicleId || !position || submitting} onClick={save}
         className="w-full bg-[#FF7A00] hover:bg-[#ff8c1a] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <><Check className="h-4 w-4" /> Disponibilité enregistrée</> : "Enregistrer la disponibilité"}
       </button>

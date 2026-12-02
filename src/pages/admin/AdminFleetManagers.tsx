@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Building2, User, Check, Ban, Clock3, Mail, Phone, Loader2, Eye, FileCheck2, FileX2 } from "lucide-react";
+import { Building2, User, Check, Clock3, Mail, Phone, Loader2, Eye, FileCheck2, FileX2 } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import type { AccountType } from "../../state/AuthContext";
+import { SuspendControl } from "../../components/admin/SuspendControl";
 
 interface FleetManager {
   id: string;
@@ -11,6 +12,7 @@ interface FleetManager {
   city: string | null;
   account_type: AccountType;
   status: "pending" | "active" | "suspended";
+  suspension_reason: string | null;
   id_document_uploaded: boolean;
   rccm_document_uploaded: boolean;
   contract_accepted: boolean;
@@ -24,10 +26,11 @@ function DocBadge({ label, ok }: { label: string; ok: boolean }) {
   );
 }
 
-function FleetManagerCard({ account, onApprove, onSuspend, error }: {
+function FleetManagerCard({ account, onApprove, onSuspend, onReactivate, error }: {
   account: FleetManager;
   onApprove?: () => void;
-  onSuspend?: () => void;
+  onSuspend?: (reason: string) => Promise<void>;
+  onReactivate?: () => Promise<void>;
   error?: string | null;
 }) {
   const [viewing, setViewing] = useState<string | null>(null);
@@ -75,21 +78,29 @@ function FleetManagerCard({ account, onApprove, onSuspend, error }: {
           )}
         </div>
 
+        {account.status === "suspended" && (
+          <div className="mt-2 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5">
+            <p className="text-[9px] font-bold text-red-600 uppercase tracking-wider">Motif de suspension</p>
+            <p className="text-[11px] text-red-700">{account.suspension_reason || "Aucun motif précisé."}</p>
+          </div>
+        )}
+
         {error && <p className="text-[10px] text-red-600 mt-2">{error}</p>}
 
-        {(onApprove || onSuspend) && (
-          <div className="flex items-center gap-2 mt-3">
+        {(onApprove || onSuspend || onReactivate) && (
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
             {onApprove && (
               <button onClick={onApprove}
                 className="flex items-center gap-1.5 bg-[#FF7A00] hover:bg-[#ff8c1a] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
                 <Check className="h-3.5 w-3.5" /> Approuver
               </button>
             )}
-            {onSuspend && (
-              <button onClick={onSuspend}
-                className="flex items-center gap-1.5 bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-xl transition">
-                <Ban className="h-3.5 w-3.5" /> Suspendre
-              </button>
+            {(onSuspend || onReactivate) && (
+              <SuspendControl
+                suspended={account.status === "suspended"}
+                onSuspend={onSuspend ?? (async () => {})}
+                onReactivate={onReactivate ?? (async () => {})}
+              />
             )}
           </div>
         )}
@@ -129,13 +140,14 @@ export default function AdminFleetManagers() {
     load();
   }, []);
 
-  const setStatus = async (id: string, status: "active" | "suspended") => {
+  const setStatus = async (id: string, status: "active" | "suspended", reason?: string) => {
     setActionErrors(prev => ({ ...prev, [id]: "" }));
     try {
-      await api.patch(`/admin/fleet-managers/${id}/status`, { status });
+      await api.patch(`/admin/fleet-managers/${id}/status`, { status, reason });
       await load();
     } catch (err) {
-      setActionErrors(prev => ({ ...prev, [id]: err instanceof ApiError ? err.message : "Action impossible." }));
+      const message = err instanceof ApiError ? err.message : "Action impossible.";
+      setActionErrors(prev => ({ ...prev, [id]: message }));
     }
   };
 
@@ -180,7 +192,7 @@ export default function AdminFleetManagers() {
         ) : (
           <div className="space-y-3">
             {active.map(a => (
-              <FleetManagerCard key={a.id} account={a} error={actionErrors[a.id]} onSuspend={() => setStatus(a.id, "suspended")} />
+              <FleetManagerCard key={a.id} account={a} error={actionErrors[a.id]} onSuspend={reason => setStatus(a.id, "suspended", reason)} />
             ))}
           </div>
         )}
@@ -191,7 +203,7 @@ export default function AdminFleetManagers() {
           <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2.5">Suspendus ({suspended.length})</h3>
           <div className="space-y-3">
             {suspended.map(a => (
-              <FleetManagerCard key={a.id} account={a} error={actionErrors[a.id]} onApprove={() => setStatus(a.id, "active")} />
+              <FleetManagerCard key={a.id} account={a} error={actionErrors[a.id]} onReactivate={() => setStatus(a.id, "active")} />
             ))}
           </div>
         </div>
