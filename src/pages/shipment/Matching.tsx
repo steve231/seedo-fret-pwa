@@ -1,8 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router";
-import { Truck, AlertCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { Truck, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useShipment } from "../../state/ShipmentContext";
 import { api, ApiError } from "../../lib/api";
+import { FadeIn } from "../../components/FadeIn";
 
 const CHECKS = [
   { label: "Vérification conformité charge", result: "OK" },
@@ -79,16 +81,22 @@ export default function Matching() {
         <p className="text-xs text-slate-500 mt-1">Analyse des camions disponibles autour de la zone de chargement</p>
       </div>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-left space-y-2 text-xs">
-        {CHECKS.map((check, i) => (
-          <div key={check.label} className="flex items-center justify-between text-slate-600">
-            <span className={i < doneCount ? "" : "opacity-40"}>● {check.label}</span>
-            {i < doneCount
-              ? <span className="text-emerald-600 font-bold">{check.result}</span>
-              : <span className="text-slate-300 font-bold">…</span>}
-          </div>
-        ))}
-      </div>
+      <FadeIn delay={0.1} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-left space-y-2 text-xs">
+        {CHECKS.map((check, i) => {
+          const done = i < doneCount;
+          return (
+            <motion.div key={check.label} animate={{ opacity: done ? 1 : 0.4 }} transition={{ duration: 0.25 }}
+              className="flex items-center justify-between text-slate-600">
+              <span className="flex items-center gap-1.5">
+                {done ? <CheckCircle2 className="h-3 w-3 text-emerald-500" /> : <span className="w-3 text-center">●</span>} {check.label}
+              </span>
+              {done
+                ? <span className="text-emerald-600 font-bold">{check.result}</span>
+                : <span className="text-slate-300 font-bold">…</span>}
+            </motion.div>
+          );
+        })}
+      </FadeIn>
     </div>
   );
 }

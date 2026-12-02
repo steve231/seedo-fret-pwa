@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Wallet, Info } from "lucide-react";
 import { computeQuote, formatFcfa, PRICING } from "../lib/pricing";
+import { FadeIn } from "../components/FadeIn";
 
 export default function Pricing() {
   const [weight, setWeight] = useState(12);
@@ -15,7 +16,7 @@ export default function Pricing() {
         <Wallet className="h-5 w-5 text-[#FF7A00]" /> Simulateur de Tarifs
       </h2>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+      <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-5">
         <div>
           <div className="flex justify-between items-center mb-1.5">
             <label className="text-xs font-semibold text-slate-600">Poids (tonnes)</label>
@@ -36,14 +37,16 @@ export default function Pricing() {
           <input type="checkbox" checked={backhaul} onChange={e => setBackhaul(e.target.checked)} className="w-4 h-4 accent-[#FF7A00]" />
           Trajet retour optimisé (backhaul) — remise -20%
         </label>
-      </div>
+      </FadeIn>
 
       <div className="grid grid-cols-3 gap-3">
-        {(["eco", "standard", "express"] as const).map(type => (
-          <div key={type} className={`rounded-2xl p-3 text-center border-2 ${type === "standard" ? "border-[#FF7A00] bg-orange-50" : "border-slate-100 bg-white"}`}>
-            <p className="text-[10px] font-bold uppercase text-slate-500">{type === "eco" ? "Économique" : type === "standard" ? "Standard" : "Express"}</p>
-            <p className={`text-sm font-extrabold mt-1 ${type === "standard" ? "text-[#FF7A00]" : "text-slate-900"}`}>{formatFcfa(quote[type])}</p>
-          </div>
+        {(["eco", "standard", "express"] as const).map((type, i) => (
+          <FadeIn key={type} delay={0.06 + i * 0.05}>
+            <div className={`rounded-2xl p-3 text-center border-2 h-full ${type === "standard" ? "border-[#FF7A00] bg-orange-50" : "border-slate-100 bg-white"}`}>
+              <p className="text-[10px] font-bold uppercase text-slate-500">{type === "eco" ? "Économique" : type === "standard" ? "Standard" : "Express"}</p>
+              <p className={`text-sm font-extrabold mt-1 ${type === "standard" ? "text-[#FF7A00]" : "text-slate-900"}`}>{formatFcfa(quote[type])}</p>
+            </div>
+          </FadeIn>
         ))}
       </div>
 

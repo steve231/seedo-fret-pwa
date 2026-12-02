@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { motion, AnimatePresence } from "motion/react";
 import { Route, Repeat2, Clock, ArrowLeft, ArrowRight, Navigation, Loader2, AlertCircle, ShieldCheck } from "lucide-react";
 import { StepHeader } from "../../components/StepHeader";
 import { PlaceAutocomplete } from "../../components/PlaceAutocomplete";
@@ -8,6 +9,7 @@ import { getDrivingDistanceKm, findNearestHub, type PlaceResult } from "../../li
 import { getHubs } from "../../lib/zones";
 import { getSecurityTiers, type SecurityTier } from "../../lib/securityTiers";
 import { formatFcfa } from "../../lib/pricing";
+import { FadeIn } from "../../components/FadeIn";
 
 export default function Step2Route() {
   const navigate = useNavigate();
@@ -55,7 +57,7 @@ export default function Step2Route() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+      <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <StepHeader icon={Route} title="Itinéraire & option" step={2} total={3} />
 
         <div className="space-y-2">
@@ -78,18 +80,22 @@ export default function Step2Route() {
             }}
           />
 
-          {bothSelected && (
-            <div className="bg-blue-50 border border-blue-100 p-2.5 rounded-xl flex items-center gap-2 text-xs text-blue-900">
-              <Navigation className="h-4 w-4 text-blue-600 shrink-0" />
-              {computing ? (
-                <span className="flex items-center gap-1.5 text-blue-700"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Calcul de la distance routière…</span>
-              ) : distanceError ? (
-                <span className="text-red-600 flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" /> {distanceError}</span>
-              ) : (
-                <span className="font-semibold">Distance calculée : {draft.distanceKm} km (trajet routier)</span>
-              )}
-            </div>
-          )}
+          <AnimatePresence>
+            {bothSelected && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="bg-blue-50 border border-blue-100 p-2.5 rounded-xl flex items-center gap-2 text-xs text-blue-900 overflow-hidden">
+                <Navigation className="h-4 w-4 text-blue-600 shrink-0" />
+                {computing ? (
+                  <span className="flex items-center gap-1.5 text-blue-700"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Calcul de la distance routière…</span>
+                ) : distanceError ? (
+                  <span className="text-red-600 flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" /> {distanceError}</span>
+                ) : (
+                  <span className="font-semibold">Distance calculée : {draft.distanceKm} km (trajet routier)</span>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center justify-between">
@@ -103,9 +109,9 @@ export default function Step2Route() {
           <input type="checkbox" checked={draft.backhaul} onChange={e => update({ backhaul: e.target.checked })}
             className="w-4 h-4 accent-[#FF7A00] rounded cursor-pointer shrink-0" />
         </div>
-      </div>
+      </FadeIn>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2">
+      <FadeIn delay={0.08} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2">
         <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
           <ShieldCheck className="h-4 w-4 text-[#FF7A00]" /> Niveau de suivi
         </h2>
@@ -128,9 +134,9 @@ export default function Step2Route() {
             );
           })}
         </div>
-      </div>
+      </FadeIn>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+      <FadeIn delay={0.16} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
           <Clock className="h-4 w-4 text-[#FF7A00]" /> Quand ?
         </h2>
@@ -148,17 +154,18 @@ export default function Step2Route() {
           <input type="datetime-local" value={draft.scheduledAt} onChange={e => update({ scheduledAt: e.target.value })}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none" />
         )}
-      </div>
+      </FadeIn>
 
       <div className="flex gap-3">
         <button onClick={() => navigate("/nouvelle-demande")}
           className="shrink-0 bg-white border border-slate-200 text-slate-600 font-bold py-3.5 px-4 rounded-2xl transition flex items-center justify-center">
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <button onClick={() => navigate("/nouvelle-demande/offres")} disabled={!canContinue}
+        <motion.button whileTap={canContinue ? { scale: 0.98 } : undefined}
+          onClick={() => navigate("/nouvelle-demande/offres")} disabled={!canContinue}
           className="flex-1 bg-[#FF7A00] hover:bg-[#ff8c1a] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
           Calculer les 3 offres SEEDO <ArrowRight className="h-4 w-4" />
-        </button>
+        </motion.button>
       </div>
     </div>
   );

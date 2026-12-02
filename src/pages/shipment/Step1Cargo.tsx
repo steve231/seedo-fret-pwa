@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { motion, AnimatePresence } from "motion/react";
 import { Package2, Truck, ArrowRight } from "lucide-react";
 import { StepHeader } from "../../components/StepHeader";
 import { useShipment } from "../../state/ShipmentContext";
 import { CATEGORIES, dimensionVehicle, vehicleCount } from "../../lib/pricing";
+import { FadeIn } from "../../components/FadeIn";
 
 export default function Step1Cargo() {
   const navigate = useNavigate();
@@ -18,7 +20,7 @@ export default function Step1Cargo() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+      <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <StepHeader icon={Package2} title="Que voulez-vous transporter ?" step={1} total={3} />
 
         <div className="space-y-3">
@@ -56,23 +58,27 @@ export default function Step1Cargo() {
             <p className="text-[10px] text-slate-400 mt-1">Visible par le transporteur qui prendra en charge votre course.</p>
           </div>
 
-          <div className="bg-blue-50 border border-blue-100 p-2.5 rounded-xl flex items-center justify-between text-xs text-blue-900">
-            <div className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-blue-600 shrink-0" />
-              <div>
-                <p className="font-bold text-[11px]">{type}</p>
-                <p className="text-[10px] text-blue-700">Dimensionnement : {count} véhicule{count > 1 ? "s" : ""} requis</p>
+          <AnimatePresence mode="wait">
+            <motion.div key={type}
+              initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+              className="bg-blue-50 border border-blue-100 p-2.5 rounded-xl flex items-center justify-between text-xs text-blue-900">
+              <div className="flex items-center gap-2">
+                <Truck className="h-5 w-5 text-blue-600 shrink-0" />
+                <div>
+                  <p className="font-bold text-[11px]">{type}</p>
+                  <p className="text-[10px] text-blue-700">Dimensionnement : {count} véhicule{count > 1 ? "s" : ""} requis</p>
+                </div>
               </div>
-            </div>
-            <span className="bg-blue-600 text-white font-bold text-[9px] px-2 py-0.5 rounded-full shrink-0">Auto</span>
-          </div>
+              <span className="bg-blue-600 text-white font-bold text-[9px] px-2 py-0.5 rounded-full shrink-0">Auto</span>
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </div>
+      </FadeIn>
 
-      <button onClick={() => navigate("/nouvelle-demande/trajet")}
+      <motion.button whileTap={{ scale: 0.98 }} onClick={() => navigate("/nouvelle-demande/trajet")}
         className="w-full bg-[#FF7A00] hover:bg-[#ff8c1a] text-white font-bold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
         Suivant : Itinéraire & option <ArrowRight className="h-4 w-4" />
-      </button>
+      </motion.button>
     </div>
   );
 }

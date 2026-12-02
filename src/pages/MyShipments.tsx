@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Package, ChevronRight, Boxes, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { formatFcfa } from "../lib/pricing";
+import { FadeIn } from "../components/FadeIn";
 
 interface Order {
   id: string;
@@ -58,22 +59,24 @@ export default function MyShipments() {
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map(o => {
+          {orders.map((o, i) => {
             const status = statusLabel(o.status);
             const date = new Date(o.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
             return (
-              <button key={o.id} onClick={() => goTo(o)}
-                className="w-full bg-white border border-slate-100 rounded-2xl p-4 text-left shadow-sm flex items-center gap-3 hover:border-[#FF7A00]/40 transition">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
-                  <Package className="h-5 w-5 text-[#FF7A00]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">{o.origin_label} → {o.destination_label}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{date} • Course #{o.id.slice(0, 8)} • {formatFcfa(o.price_final_fcfa)}</p>
-                  <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
-                </div>
-                <ChevronRight className="h-4 w-4 text-slate-300 shrink-0" />
-              </button>
+              <FadeIn key={o.id} delay={Math.min(i * 0.04, 0.3)}>
+                <button onClick={() => goTo(o)}
+                  className="w-full bg-white border border-slate-100 rounded-2xl p-4 text-left shadow-sm flex items-center gap-3 hover:border-[#FF7A00]/40 transition">
+                  <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
+                    <Package className="h-5 w-5 text-[#FF7A00]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">{o.origin_label} → {o.destination_label}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">{date} • Course #{o.id.slice(0, 8)} • {formatFcfa(o.price_final_fcfa)}</p>
+                    <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-slate-300 shrink-0" />
+                </button>
+              </FadeIn>
             );
           })}
         </div>

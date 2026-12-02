@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router";
 import { ShieldCheck, LifeBuoy, Loader2, AlertCircle } from "lucide-react";
 import { api } from "../../lib/api";
+import { FadeIn } from "../../components/FadeIn";
 
 const STATUS_LABELS: Record<string, string> = {
   recherche: "Recherche",
@@ -79,7 +80,7 @@ export default function Tracking() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+      <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
           <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">● Transporteur Confirmé</span>
           <span className="text-xs font-bold text-slate-400">Course #{order.id.slice(0, 8)}</span>
@@ -100,9 +101,9 @@ export default function Tracking() {
             )}
           </div>
         </div>
-      </div>
+      </FadeIn>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+      <FadeIn delay={0.08} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <h2 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Statut du Transport</h2>
         <p className="text-[10px] text-slate-400 -mt-2">
           {order.origin_label} → {order.destination_label}
@@ -124,9 +125,9 @@ export default function Tracking() {
             );
           })}
         </div>
-      </div>
+      </FadeIn>
 
-      <div className="bg-[#0B2A4A] text-white p-4 rounded-2xl shadow-md text-center space-y-2">
+      <FadeIn delay={0.16} className="bg-[#0B2A4A] text-white p-4 rounded-2xl shadow-md text-center space-y-2">
         <p className="text-[11px] text-slate-300 flex items-center justify-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-[#FF7A00]" /> Code de validation livraison (OTP)
         </p>
@@ -134,7 +135,7 @@ export default function Tracking() {
           {otp.join(" ")}
         </div>
         <p className="text-[10px] text-slate-400">Ne communiquez ce code au chauffeur qu'après vérification de la marchandise à destination.</p>
-      </div>
+      </FadeIn>
 
       <Link to={`/support?course=${order.id}`}
         className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 bg-white border border-slate-200 rounded-2xl py-3">

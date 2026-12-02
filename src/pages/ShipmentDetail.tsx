@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router";
 import { ArrowLeft, Package, Scale, MapPin, LifeBuoy, Star, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { formatFcfa } from "../lib/pricing";
+import { FadeIn } from "../components/FadeIn";
 
 const OFFER_LABEL: Record<string, string> = { eco: "Économique", standard: "Standard", express: "Express" };
 const STATUS_LABELS: Record<string, string> = { livre: "Livré", annule: "Annulé" };
@@ -53,7 +54,7 @@ export default function ShipmentDetail() {
         <ArrowLeft className="h-4 w-4" /> Mes courses
       </button>
 
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+      <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
           <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${order.status === "livre" ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-[#FF7A00]"}`}>
             ● {STATUS_LABELS[order.status] ?? order.status}
@@ -83,10 +84,10 @@ export default function ShipmentDetail() {
             <MapPin className="h-4 w-4 text-[#FF7A00] shrink-0" /> {order.distance_km} km
           </div>
         </div>
-      </div>
+      </FadeIn>
 
       {order.carrier_name && (
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3">
+        <FadeIn delay={0.08} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-700 text-base border-2 border-[#FF7A00] shrink-0">
             {order.carrier_name.split(" ").map(n => n[0]).slice(0, 2).join("")}
           </div>
@@ -99,15 +100,15 @@ export default function ShipmentDetail() {
               </span>
             )}
           </div>
-        </div>
+        </FadeIn>
       )}
 
-      <div className="bg-slate-100 p-3 rounded-xl text-[11px] text-slate-600 space-y-1">
+      <FadeIn delay={0.14} className="bg-slate-100 p-3 rounded-xl text-[11px] text-slate-600 space-y-1">
         <div className="flex justify-between"><span>Offre {OFFER_LABEL[order.offer_type] ?? order.offer_type} :</span><span className="font-semibold">—</span></div>
         <div className="flex justify-between text-slate-900 font-bold pt-1 border-t border-slate-200">
           <span>Prix Total payé :</span><span>{formatFcfa(order.price_final_fcfa)}</span>
         </div>
-      </div>
+      </FadeIn>
 
       <Link to={`/support?course=${order.id}`}
         className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 bg-white border border-slate-200 rounded-2xl py-3">

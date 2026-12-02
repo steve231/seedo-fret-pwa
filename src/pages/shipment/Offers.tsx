@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { motion } from "motion/react";
 import { Zap, Loader2, AlertCircle } from "lucide-react";
 import { useShipment, type OfferType, type BackendOffer, type PriceBreakdown } from "../../state/ShipmentContext";
 import { formatFcfa } from "../../lib/pricing";
+import { FadeIn } from "../../components/FadeIn";
 
 function formatEta(minutes: number): string {
   return minutes < 60 ? `${minutes} min` : `${(minutes / 60).toFixed(1)} h`;
@@ -119,35 +121,37 @@ export default function Offers() {
       </div>
 
       <div className="space-y-3">
-        {(["eco", "standard", "express"] as OfferType[]).map(type => {
+        {(["eco", "standard", "express"] as OfferType[]).map((type, i) => {
           const meta = OFFER_META[type];
           const offer = offersByType[type];
           if (!offer) return null;
           const isSelected = draft.selectedOffer === type;
           return (
-            <div key={type} onClick={() => update({ selectedOffer: type })}
-              className={`bg-white p-3.5 rounded-2xl border-2 cursor-pointer transition relative ${isSelected ? "border-[#FF7A00] shadow-md" : "border-slate-200 hover:border-slate-300"}`}>
-              {type === "standard" && (
-                <span className="absolute -top-2.5 right-4 bg-[#FF7A00] text-white text-[9px] font-extrabold px-2.5 py-0.5 rounded-full shadow">
-                  ⭐ RECOMMANDÉE
-                </span>
-              )}
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className={`${meta.badgeClass} text-[9px] font-bold px-2 py-0.5 rounded-full`}>{meta.badge}</span>
-                  <h3 className="font-bold text-slate-900 text-xs mt-1">{meta.title}</h3>
-                  <p className="text-[10px] text-slate-500">{meta.etaLabelText} : <span className="font-semibold text-slate-700">{formatEta(offer.eta_minutes)}</span></p>
+            <FadeIn key={type} delay={i * 0.07}>
+              <motion.div onClick={() => update({ selectedOffer: type })} whileTap={{ scale: 0.99 }}
+                className={`bg-white p-3.5 rounded-2xl border-2 cursor-pointer transition relative ${isSelected ? "border-[#FF7A00] shadow-md" : "border-slate-200 hover:border-slate-300"}`}>
+                {type === "standard" && (
+                  <span className="absolute -top-2.5 right-4 bg-[#FF7A00] text-white text-[9px] font-extrabold px-2.5 py-0.5 rounded-full shadow">
+                    ⭐ RECOMMANDÉE
+                  </span>
+                )}
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className={`${meta.badgeClass} text-[9px] font-bold px-2 py-0.5 rounded-full`}>{meta.badge}</span>
+                    <h3 className="font-bold text-slate-900 text-xs mt-1">{meta.title}</h3>
+                    <p className="text-[10px] text-slate-500">{meta.etaLabelText} : <span className="font-semibold text-slate-700">{formatEta(offer.eta_minutes)}</span></p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className={`font-extrabold ${type === "standard" ? "text-lg text-[#FF7A00]" : "text-base text-slate-900"}`}>
+                      {formatFcfa(offer.price_fcfa)}
+                    </p>
+                    {type === "eco" && <p className="text-[9px] text-emerald-600 font-semibold">Prix le plus bas</p>}
+                    {type === "standard" && <p className="text-[9px] text-slate-400">Paiement Séquestre</p>}
+                    {type === "express" && <p className="text-[9px] text-purple-600 font-semibold">Affectation prioritaire</p>}
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className={`font-extrabold ${type === "standard" ? "text-lg text-[#FF7A00]" : "text-base text-slate-900"}`}>
-                    {formatFcfa(offer.price_fcfa)}
-                  </p>
-                  {type === "eco" && <p className="text-[9px] text-emerald-600 font-semibold">Prix le plus bas</p>}
-                  {type === "standard" && <p className="text-[9px] text-slate-400">Paiement Séquestre</p>}
-                  {type === "express" && <p className="text-[9px] text-purple-600 font-semibold">Affectation prioritaire</p>}
-                </div>
-              </div>
-            </div>
+              </motion.div>
+            </FadeIn>
           );
         })}
       </div>
@@ -171,10 +175,10 @@ export default function Offers() {
         </div>
       </div>
 
-      <button onClick={() => navigate("/nouvelle-demande/recherche")}
+      <motion.button whileTap={{ scale: 0.98 }} onClick={() => navigate("/nouvelle-demande/recherche")}
         className="w-full bg-[#0B2A4A] hover:bg-[#14325C] text-white font-bold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
         Confirmer & Lancer SEEDO Smart Match™ <Zap className="h-4 w-4" />
-      </button>
+      </motion.button>
     </div>
   );
 }
