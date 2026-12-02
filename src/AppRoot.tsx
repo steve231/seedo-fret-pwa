@@ -7,12 +7,14 @@ import { AppShell } from "./components/AppShell";
 import { RequireRole } from "./components/RequireRole";
 import { RequireActiveFleetManager } from "./components/RequireActiveFleetManager";
 import { RequireActiveShipper } from "./components/RequireActiveShipper";
+import { RequireActiveCarrier } from "./components/RequireActiveCarrier";
 import { RedirectIfAuthed } from "./components/RedirectIfAuthed";
 import { SplashScreen } from "./components/SplashScreen";
-import { SHIPPER_TABS, FLEET_TABS, ADMIN_TABS } from "./components/navTabs";
+import { SHIPPER_TABS, FLEET_TABS, ADMIN_TABS, CARRIER_TABS } from "./components/navTabs";
 
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
+import CarrierLogin from "./pages/auth/CarrierLogin";
 
 import ShipperHome from "./pages/ShipperHome";
 import Step1Cargo from "./pages/shipment/Step1Cargo";
@@ -41,6 +43,13 @@ import AdminCarrierDocuments from "./pages/admin/AdminCarrierDocuments";
 import AdminSecurityTiers from "./pages/admin/AdminSecurityTiers";
 import AdminShippers from "./pages/admin/AdminShippers";
 
+import CarrierHome from "./pages/carrier/CarrierHome";
+import CarrierMissionDetail from "./pages/carrier/CarrierMissionDetail";
+import CarrierDeliveryConfirm from "./pages/carrier/CarrierDeliveryConfirm";
+import CarrierHistory from "./pages/carrier/CarrierHistory";
+import CarrierVehicle from "./pages/carrier/CarrierVehicle";
+import CarrierProfile from "./pages/carrier/CarrierProfile";
+
 import Notifications from "./pages/shared/Notifications";
 import Support from "./pages/shared/Support";
 import Settings from "./pages/shared/Settings";
@@ -57,6 +66,7 @@ export default function AppRoot() {
             {/* Authentification */}
             <Route path="/connexion" element={<RedirectIfAuthed><Login /></RedirectIfAuthed>} />
             <Route path="/inscription" element={<RedirectIfAuthed><Signup /></RedirectIfAuthed>} />
+            <Route path="/connexion-transporteur" element={<RedirectIfAuthed><CarrierLogin /></RedirectIfAuthed>} />
 
             {/* Espace Expéditeur */}
             <Route element={<RequireActiveShipper><AppShell tabs={SHIPPER_TABS} roleLabel="Espace Expéditeur" notificationsPath="/notifications" /></RequireActiveShipper>}>
@@ -89,6 +99,19 @@ export default function AppRoot() {
               <Route path="/flotte/notifications" element={<Notifications />} />
               <Route path="/flotte/support" element={<Support />} />
               <Route path="/flotte/parametres" element={<Settings />} />
+            </Route>
+
+            {/* Espace Transporteur */}
+            <Route element={<RequireActiveCarrier><AppShell tabs={CARRIER_TABS} roleLabel="Espace Transporteur" notificationsPath="/transporteur/notifications" /></RequireActiveCarrier>}>
+              <Route path="/transporteur" element={<CarrierHome />} />
+              <Route path="/transporteur/mission/:id" element={<CarrierMissionDetail />} />
+              <Route path="/transporteur/mission/:id/confirmation" element={<CarrierDeliveryConfirm />} />
+              <Route path="/transporteur/historique" element={<CarrierHistory />} />
+              <Route path="/transporteur/vehicule" element={<CarrierVehicle />} />
+              <Route path="/transporteur/profil" element={<CarrierProfile />} />
+              <Route path="/transporteur/notifications" element={<Notifications />} />
+              <Route path="/transporteur/support" element={<Support />} />
+              <Route path="/transporteur/parametres" element={<Settings />} />
             </Route>
 
             {/* Espace Admin SEEDO */}

@@ -31,6 +31,8 @@ interface OrderTracking {
   carrier_rating: number | null;
   carrier_total_trips: number | null;
   vehicle_label: string | null;
+  requires_carrier_confirmation: boolean;
+  confirmed_at: string | null;
   status_history: StatusHistoryEntry[];
 }
 
@@ -77,12 +79,21 @@ export default function Tracking() {
 
   const stepIndex = STATUSES.indexOf(order.status);
   const otp = order.otp_code.split("");
+  const pendingConfirmation = order.requires_carrier_confirmation && !order.confirmed_at;
 
   return (
     <div className="space-y-4">
+      {pendingConfirmation && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-800">
+          En attente de confirmation du transporteur pour cette course programmée — vous serez notifié dès qu'il l'accepte.
+        </div>
+      )}
+
       <FadeIn className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-          <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">● Transporteur Confirmé</span>
+          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${pendingConfirmation ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+            ● {pendingConfirmation ? "Transporteur assigné" : "Transporteur Confirmé"}
+          </span>
           <span className="text-xs font-bold text-slate-400">Course #{order.id.slice(0, 8)}</span>
         </div>
 

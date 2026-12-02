@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { UserPlus, AlertCircle, Loader2, MapPinned, Upload, CheckCircle2 } from "lucide-react";
+import { UserPlus, AlertCircle, Loader2, MapPinned, Upload, CheckCircle2, KeyRound, MapPin } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { ZonePicker, type ZoneEntry } from "../../components/ZonePicker";
 import { PhoneInput } from "../../components/PhoneInput";
+import { PlaceAutocomplete } from "../../components/PlaceAutocomplete";
+import type { PlaceResult } from "../../lib/geo";
 
 function DocumentPicker({ label, file, onPick }: { label: string; file: File | null; onPick: (file: File) => void }) {
   return (
@@ -41,10 +43,11 @@ const CARROSSERIES = [
 export default function FleetCarrierNew() {
   const navigate = useNavigate();
   const [form, setForm] = useState({
-    name: "", phone: "", city: "",
+    name: "", phone: "", city: "", pin: "",
     gabarit: "moyen", carrosserie: "bache", capacityWeightKg: "", label: "", licensePlate: "",
     hasGps: false,
   });
+  const [position, setPosition] = useState<PlaceResult | null>(null);
   const [zones, setZones] = useState<ZoneEntry[]>([{ zone_type: "country", country_code: "BJ" }]);
   const [vehiclePhoto, setVehiclePhoto] = useState<File | null>(null);
   const [registrationDoc, setRegistrationDoc] = useState<File | null>(null);
@@ -65,6 +68,14 @@ export default function FleetCarrierNew() {
       setError("Nom, téléphone et capacité du véhicule sont requis.");
       return;
     }
+    if (!/^[0-9]{4,8}$/.test(form.pin)) {
+      setError("Le code PIN doit comporter entre 4 et 8 chiffres — c'est lui qui permettra au transporteur de se connecter.");
+      return;
+    }
+    if (!position) {
+      setError("La position actuelle du véhicule est requise — nécessaire pour proposer ce transporteur sur les courses les plus proches.");
+      return;
+    }
     if (!vehiclePhoto || !registrationDoc || !licenseDoc) {
       setError("La photo du véhicule, la carte grise et le permis du transporteur sont requis pour la validation SEEDO.");
       return;
@@ -78,6 +89,7 @@ export default function FleetCarrierNew() {
         phone: form.phone,
         city: form.city || null,
         coverage_zones: zones,
+        pin: form.pin,
       });
 
       try {
@@ -104,6 +116,9 @@ export default function FleetCarrierNew() {
           license_plate: form.licensePlate || null,
           label: form.label || null,
           has_gps: form.hasGps,
+          position_label: position!.label,
+          position_lat: position!.lat,
+          position_lng: position!.lng,
         });
       } catch (vehicleErr) {
         // Le transporteur a été créé mais pas son véhicule — on l'indique
@@ -166,6 +181,18 @@ export default function FleetCarrierNew() {
               placeholder="ex: Cotonou"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FF7A00] outline-none" />
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
+              <KeyRound className="h-3.5 w-3.5 text-[#FF7A00]" /> Code PIN de connexion
+            </label>
+            <input type="text" required inputMode="numeric" value={form.pin}
+              onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/[^0-9]/g, "") }))}
+              placeholder="ex: 1234"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium tracking-widest focus:ring-2 focus:ring-[#FF7A00] outline-none" />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Permet au transporteur de se connecter lui-même (téléphone + ce code). Communiquez-le-lui directement — vous pourrez le changer depuis sa fiche.
+            </p>
+          </div>
         </div>
 
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
@@ -215,6 +242,20 @@ export default function FleetCarrierNew() {
           <p className="text-[10px] text-slate-500 -mt-1">
             Permet à ce véhicule d'être proposé sur les commandes exigeant un suivi GPS. Modifiable plus tard depuis sa fiche.
           </p>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-[#FF7A00]" /> Position actuelle
+            </label>
+            <PlaceAutocomplete
+              value={position?.label ?? ""}
+              placeholder="Rechercher la position actuelle du véhicule"
+              dotClassName="bg-emerald-500"
+              onSelect={setPosition}
+            />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Requis — utilisée par le Smart Match pour proposer ce véhicule sur les courses les plus proches. Modifiable à tout moment, par vous ou le transporteur.
+            </p>
+          </div>
         </div>
 
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">

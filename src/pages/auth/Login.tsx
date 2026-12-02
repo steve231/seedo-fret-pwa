@@ -65,6 +65,9 @@ export default function Login() {
       <p className="text-center text-xs text-slate-500 mt-5">
         Pas encore de compte ? <Link to="/inscription" className="font-bold text-[#FF7A00]">S'inscrire</Link>
       </p>
+      <p className="text-center text-xs text-slate-500 mt-2">
+        Vous êtes transporteur ? <Link to="/connexion-transporteur" className="font-bold text-[#FF7A00]">Connexion transporteur</Link>
+      </p>
     </AuthLayout>
   );
 }

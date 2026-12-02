@@ -2,16 +2,18 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { api, ApiError } from "../lib/api";
 
-export type UserRole = "shipper" | "fleet_manager" | "admin";
+export type UserRole = "shipper" | "fleet_manager" | "admin" | "carrier";
 export type AccountType = "individual" | "business";
 export type FleetManagerStatus = "pending" | "active" | "suspended";
 export type ShipperVerificationStatus = "not_applicable" | "pending" | "verified" | "suspended";
+export type CarrierStatus = "active" | "suspended";
 
 export interface AuthUser {
   id: string;
@@ -32,6 +34,8 @@ export interface AuthUser {
   contractAccepted?: boolean;
   shipperVerificationStatus?: ShipperVerificationStatus;
   shipperSuspensionReason?: string;
+  carrierStatus?: CarrierStatus;
+  carrierSuspensionReason?: string;
 }
 
 interface SignupInput {
@@ -53,6 +57,9 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
+  /** Connexion transporteur — téléphone + PIN fixé par son gestionnaire
+   * (jamais par lui-même), pas de mot de passe Firebase classique. */
+  loginCarrier: (phone: string, pin: string) => Promise<AuthResult>;
   signup: (input: SignupInput) => Promise<AuthResult>;
   logout: () => Promise<void>;
   /** Recharge le profil (GET /users/me) — après upload de document ou
@@ -77,6 +84,12 @@ interface MeResponse {
   contract_accepted: boolean | null;
   shipper_verification_status: ShipperVerificationStatus | null;
   shipper_suspension_reason: string | null;
+  carrier_status: CarrierStatus | null;
+  carrier_suspension_reason: string | null;
+}
+
+interface CarrierLoginResponse {
+  custom_token: string;
 }
 
 interface UserCreateResponse {
@@ -105,6 +118,8 @@ function fromMe(me: MeResponse): AuthUser {
     contractAccepted: me.contract_accepted ?? undefined,
     shipperVerificationStatus: me.shipper_verification_status ?? undefined,
     shipperSuspensionReason: me.shipper_suspension_reason ?? undefined,
+    carrierStatus: me.carrier_status ?? undefined,
+    carrierSuspensionReason: me.carrier_suspension_reason ?? undefined,
   };
 }
 
@@ -155,6 +170,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, user: authUser };
     } catch (err) {
       return { ok: false, error: loginErrorMessage(err) };
+    } finally {
+      explicitFlowInProgress.current = false;
+    }
+  };
+
+  const loginCarrier: AuthContextValue["loginCarrier"] = async (phone, pin) => {
+    explicitFlowInProgress.current = true;
+    try {
+      // Pas de compte Firebase email/mot de passe pour un transporteur :
+      // ce serveur vérifie lui-même le PIN et délivre un jeton "custom"
+      // pour le firebase_uid déjà associé à son compte.
+      const { custom_token } = await api.post<CarrierLoginResponse>("/carrier-auth/login", { phone, pin });
+      await signInWithCustomToken(auth, custom_token);
+      const me = await api.get<MeResponse>("/users/me");
+      const authUser = fromMe(me);
+      setUser(authUser);
+      return { ok: true, user: authUser };
+    } catch (err) {
+      return { ok: false, error: err instanceof ApiError ? err.message : "Connexion impossible. Réessayez." };
     } finally {
       explicitFlowInProgress.current = false;
     }
@@ -215,7 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginCarrier, signup, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -238,6 +272,7 @@ export function isFleetManagerOnboardingComplete(user: AuthUser): boolean {
 export function roleHome(role: UserRole): string {
   if (role === "shipper") return "/";
   if (role === "admin") return "/admin/gestionnaires";
+  if (role === "carrier") return "/transporteur";
   return "/flotte";
 }
 

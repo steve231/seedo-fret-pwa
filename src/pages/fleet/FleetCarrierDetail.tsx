@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { PhoneCall, MessageCircle, Truck, Star, ShieldCheck, Clock3, XCircle, Loader2, MapPinned, Pencil, Check, X, FileCheck2, FileX2, Eye, Upload } from "lucide-react";
+import { PhoneCall, MessageCircle, Truck, Star, ShieldCheck, Clock3, XCircle, Loader2, MapPinned, Pencil, Check, X, FileCheck2, FileX2, Eye, Upload, KeyRound } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { ZonePicker, type ZoneEntry } from "../../components/ZonePicker";
 import { getCountries } from "../../lib/zones";
@@ -103,6 +103,9 @@ export default function FleetCarrierDetail() {
   const [savingZones, setSavingZones] = useState(false);
   const [zonesError, setZonesError] = useState<string | null>(null);
   const [savingGps, setSavingGps] = useState<string | null>(null);
+  const [newPin, setNewPin] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinMessage, setPinMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -176,6 +179,24 @@ export default function FleetCarrierDetail() {
     setVehicles(vs => vs.map(v => v.id === vehicleId
       ? { ...v, [kind === "photo" ? "photo_uploaded" : "registration_doc_uploaded"]: true }
       : v));
+  };
+
+  const resetPin = async () => {
+    if (!id || !/^[0-9]{4,8}$/.test(newPin)) {
+      setPinMessage("Le code doit comporter entre 4 et 8 chiffres.");
+      return;
+    }
+    setSavingPin(true);
+    setPinMessage(null);
+    try {
+      await api.patch(`/carriers/${id}/pin`, { pin: newPin });
+      setPinMessage("Code PIN mis à jour — communiquez-le au transporteur.");
+      setNewPin("");
+    } catch (err) {
+      setPinMessage(err instanceof ApiError ? err.message : "Mise à jour impossible.");
+    } finally {
+      setSavingPin(false);
+    }
   };
 
   const toggleGps = async (vehicle: Vehicle) => {
@@ -293,6 +314,25 @@ export default function FleetCarrierDetail() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2">
+        <p className="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-[#FF7A00]" /> Code PIN de connexion
+        </p>
+        <p className="text-[10px] text-slate-500 -mt-1">
+          Permet au transporteur de se connecter lui-même (téléphone + ce code). Lui seul doit le connaître — changez-le s'il le partage par erreur.
+        </p>
+        <div className="flex gap-2">
+          <input type="text" inputMode="numeric" value={newPin} onChange={e => setNewPin(e.target.value.replace(/[^0-9]/g, ""))}
+            placeholder="Nouveau code PIN"
+            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium tracking-widest focus:ring-2 focus:ring-[#FF7A00] outline-none" />
+          <button onClick={resetPin} disabled={savingPin || !newPin}
+            className="flex items-center justify-center gap-1.5 bg-[#FF7A00] hover:bg-[#ff8c1a] disabled:opacity-50 text-white font-bold px-4 rounded-xl text-xs shrink-0">
+            {savingPin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Changer"}
+          </button>
+        </div>
+        {pinMessage && <p className="text-[10px] text-slate-500">{pinMessage}</p>}
       </div>
 
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">

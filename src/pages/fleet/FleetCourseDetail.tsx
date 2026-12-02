@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router";
-import { Navigation, PhoneCall, MessageCircle, ArrowRight, LifeBuoy, Loader2, AlertCircle, Info } from "lucide-react";
+import { Navigation, PhoneCall, MessageCircle, ArrowRight, LifeBuoy, Loader2, AlertCircle, Info, ShieldCheck, Check, Repeat2 } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 
 const STEPS = ["transporteur_trouve", "en_route_chargement", "chargement", "en_transit", "arrive"];
@@ -28,6 +28,9 @@ interface OrderTracking {
   shipper_phone: string | null;
   carrier_name: string | null;
   carrier_phone: string | null;
+  requires_carrier_confirmation: boolean;
+  confirmed_at: string | null;
+  confirmation_overdue: boolean;
 }
 
 export default function FleetCourseDetail() {
@@ -36,6 +39,8 @@ export default function FleetCourseDetail() {
   const [order, setOrder] = useState<OrderTracking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [reassigning, setReassigning] = useState(false);
   // En dev, React StrictMode monte l'effet deux fois ; si le premier appel
   // (parti avant que le token Firebase soit prêt) échoue APRÈS que le
   // second a réussi, son erreur tardive ne doit pas effacer les données
@@ -80,8 +85,59 @@ export default function FleetCourseDetail() {
     }
   };
 
+  const confirmOnBehalf = async () => {
+    setConfirming(true);
+    try {
+      await api.post(`/orders/${id}/confirm`);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Confirmation impossible.");
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const reassign = async () => {
+    setReassigning(true);
+    try {
+      await api.post(`/orders/${id}/reassign`);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Réassignation impossible.");
+    } finally {
+      setReassigning(false);
+    }
+  };
+
+  const pendingConfirmation = order.requires_carrier_confirmation && !order.confirmed_at;
+
   return (
     <div className="space-y-4">
+      {pendingConfirmation && (
+        <div className={`rounded-2xl p-4 space-y-2 ${order.confirmation_overdue ? "bg-red-50 border border-red-200" : "bg-amber-50 border border-amber-200"}`}>
+          <p className={`text-xs font-bold flex items-center gap-1.5 ${order.confirmation_overdue ? "text-red-700" : "text-amber-800"}`}>
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            {order.confirmation_overdue ? "Confirmation en retard — réassignation possible" : "Course programmée — confirmation du transporteur requise"}
+          </p>
+          <p className={`text-[11px] ${order.confirmation_overdue ? "text-red-600" : "text-amber-700"}`}>
+            Assurez-vous que {order.carrier_name ?? "le transporteur"} est informé et disponible avant 3h du départ,
+            puis confirmez pour lui, ou laissez-le confirmer lui-même depuis son espace.
+          </p>
+          <div className="flex gap-2">
+            <button onClick={confirmOnBehalf} disabled={confirming}
+              className="flex-1 flex items-center justify-center gap-1.5 bg-[#FF7A00] hover:bg-[#ff8c1a] disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-xs">
+              {confirming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Confirmer pour lui
+            </button>
+            {order.confirmation_overdue && (
+              <button onClick={reassign} disabled={reassigning}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-white border border-red-200 text-red-600 disabled:opacity-60 font-bold py-2.5 rounded-xl text-xs">
+                {reassigning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Repeat2 className="h-3.5 w-3.5" />} Réassigner
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">● Course en cours</span>
