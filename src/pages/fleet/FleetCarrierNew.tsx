@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { UserPlus, AlertCircle, Loader2, MapPinned, Upload, CheckCircle2, KeyRound, MapPin } from "lucide-react";
+import { UserPlus, AlertCircle, Loader2, MapPinned, Upload, CheckCircle2, KeyRound, MapPin, RefreshCw } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { ZonePicker, type ZoneEntry } from "../../components/ZonePicker";
 import { PhoneInput } from "../../components/PhoneInput";
 import { PlaceAutocomplete } from "../../components/PlaceAutocomplete";
 import type { PlaceResult } from "../../lib/geo";
+
+function generatePin(): string {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+}
 
 function DocumentPicker({ label, file, onPick }: { label: string; file: File | null; onPick: (file: File) => void }) {
   return (
@@ -69,7 +73,7 @@ export default function FleetCarrierNew() {
       return;
     }
     if (!/^[0-9]{4,8}$/.test(form.pin)) {
-      setError("Le code PIN doit comporter entre 4 et 8 chiffres — c'est lui qui permettra au transporteur de se connecter.");
+      setError("Générez le code PIN de connexion du transporteur avant d'enregistrer.");
       return;
     }
     if (!position) {
@@ -185,12 +189,19 @@ export default function FleetCarrierNew() {
             <label className="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
               <KeyRound className="h-3.5 w-3.5 text-[#FF7A00]" /> Code PIN de connexion
             </label>
-            <input type="text" required inputMode="numeric" value={form.pin}
-              onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/[^0-9]/g, "") }))}
-              placeholder="ex: 1234"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium tracking-widest focus:ring-2 focus:ring-[#FF7A00] outline-none" />
+            <div className="flex gap-2">
+              <div className={`flex-1 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-[0.3em] text-center ${
+                form.pin ? "bg-orange-50 border-2 border-[#FF7A00] text-[#FF7A00]" : "bg-slate-50 border border-slate-200 text-slate-400"
+              }`}>
+                {form.pin || "— — — —"}
+              </div>
+              <button type="button" onClick={() => setForm(f => ({ ...f, pin: generatePin() }))}
+                className="flex items-center justify-center gap-1.5 bg-[#0B2A4A] hover:bg-[#14325C] text-white font-bold px-4 rounded-xl text-xs shrink-0">
+                <RefreshCw className="h-3.5 w-3.5" /> {form.pin ? "Regénérer" : "Générer"}
+              </button>
+            </div>
             <p className="text-[10px] text-slate-500 mt-1">
-              Permet au transporteur de se connecter lui-même (téléphone + ce code). Communiquez-le-lui directement — vous pourrez le changer depuis sa fiche.
+              Permet au transporteur de se connecter lui-même (téléphone + ce code généré). Communiquez-le-lui directement — vous pourrez le régénérer depuis sa fiche.
             </p>
           </div>
         </div>

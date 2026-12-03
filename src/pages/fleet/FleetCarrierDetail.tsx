@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { PhoneCall, MessageCircle, Truck, Star, ShieldCheck, Clock3, XCircle, Loader2, MapPinned, Pencil, Check, X, FileCheck2, FileX2, Eye, Upload, KeyRound } from "lucide-react";
+import { PhoneCall, MessageCircle, Truck, Star, ShieldCheck, Clock3, XCircle, Loader2, MapPinned, Pencil, Check, X, FileCheck2, FileX2, Eye, Upload, KeyRound, RefreshCw } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { ZonePicker, type ZoneEntry } from "../../components/ZonePicker";
 import { getCountries } from "../../lib/zones";
+
+function generatePin(): string {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+}
 
 interface CoverageZone {
   id: string;
@@ -103,7 +107,7 @@ export default function FleetCarrierDetail() {
   const [savingZones, setSavingZones] = useState(false);
   const [zonesError, setZonesError] = useState<string | null>(null);
   const [savingGps, setSavingGps] = useState<string | null>(null);
-  const [newPin, setNewPin] = useState("");
+  const [newPin, setNewPin] = useState<string | null>(null);
   const [savingPin, setSavingPin] = useState(false);
   const [pinMessage, setPinMessage] = useState<string | null>(null);
 
@@ -181,17 +185,15 @@ export default function FleetCarrierDetail() {
       : v));
   };
 
-  const resetPin = async () => {
-    if (!id || !/^[0-9]{4,8}$/.test(newPin)) {
-      setPinMessage("Le code doit comporter entre 4 et 8 chiffres.");
-      return;
-    }
+  const regeneratePin = async () => {
+    if (!id) return;
+    const pin = generatePin();
     setSavingPin(true);
     setPinMessage(null);
     try {
-      await api.patch(`/carriers/${id}/pin`, { pin: newPin });
-      setPinMessage("Code PIN mis à jour — communiquez-le au transporteur.");
-      setNewPin("");
+      await api.patch(`/carriers/${id}/pin`, { pin });
+      setNewPin(pin);
+      setPinMessage("Nouveau code généré — communiquez-le au transporteur.");
     } catch (err) {
       setPinMessage(err instanceof ApiError ? err.message : "Mise à jour impossible.");
     } finally {
@@ -321,15 +323,17 @@ export default function FleetCarrierDetail() {
           <KeyRound className="h-4 w-4 text-[#FF7A00]" /> Code PIN de connexion
         </p>
         <p className="text-[10px] text-slate-500 -mt-1">
-          Permet au transporteur de se connecter lui-même (téléphone + ce code). Lui seul doit le connaître — changez-le s'il le partage par erreur.
+          Permet au transporteur de se connecter lui-même (téléphone + ce code généré). Lui seul doit le connaître — régénérez-le s'il le partage par erreur.
         </p>
         <div className="flex gap-2">
-          <input type="text" inputMode="numeric" value={newPin} onChange={e => setNewPin(e.target.value.replace(/[^0-9]/g, ""))}
-            placeholder="Nouveau code PIN"
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium tracking-widest focus:ring-2 focus:ring-[#FF7A00] outline-none" />
-          <button onClick={resetPin} disabled={savingPin || !newPin}
-            className="flex items-center justify-center gap-1.5 bg-[#FF7A00] hover:bg-[#ff8c1a] disabled:opacity-50 text-white font-bold px-4 rounded-xl text-xs shrink-0">
-            {savingPin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Changer"}
+          <div className={`flex-1 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-[0.3em] text-center ${
+            newPin ? "bg-orange-50 border-2 border-[#FF7A00] text-[#FF7A00]" : "bg-slate-50 border border-slate-200 text-slate-400"
+          }`}>
+            {newPin ?? "— — — —"}
+          </div>
+          <button onClick={regeneratePin} disabled={savingPin}
+            className="flex items-center justify-center gap-1.5 bg-[#0B2A4A] hover:bg-[#14325C] disabled:opacity-50 text-white font-bold px-4 rounded-xl text-xs shrink-0">
+            {savingPin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {newPin ? "Régénérer" : "Générer"}
           </button>
         </div>
         {pinMessage && <p className="text-[10px] text-slate-500">{pinMessage}</p>}
