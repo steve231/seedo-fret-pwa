@@ -4,6 +4,13 @@
 export const CALLING_CODES: Record<string, string> = {
   BJ: "229",
   CI: "225",
+  TG: "228",
+  GH: "233",
+  NG: "234",
+  BF: "226",
+  NE: "227",
+  ML: "223",
+  SN: "221",
 };
 
 /** Emoji drapeau à partir d'un code pays ISO 3166-1 alpha-2 (ex: "BJ" → 🇧🇯). */
