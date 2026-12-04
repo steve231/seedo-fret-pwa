@@ -197,7 +197,7 @@ export default function FleetCarrierNew() {
               </div>
               <button type="button" onClick={() => setForm(f => ({ ...f, pin: generatePin() }))}
                 className="flex items-center justify-center gap-1.5 bg-[#0B2A4A] hover:bg-[#14325C] text-white font-bold px-4 rounded-xl text-xs shrink-0">
-                <RefreshCw className="h-3.5 w-3.5" /> {form.pin ? "Regénérer" : "Générer"}
+                <RefreshCw className="h-3.5 w-3.5" /> {form.pin ? "Régénérer" : "Générer"}
               </button>
             </div>
             <p className="text-[10px] text-slate-500 mt-1">
